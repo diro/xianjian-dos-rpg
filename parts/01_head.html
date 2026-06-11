@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>仙劍奇俠傳·DOS懷舊版</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; background:#0a0a12; overflow:hidden; }
+  body {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-family:"Songti TC","Noto Serif TC","SimSun",serif;
+  }
+  #wrap {
+    position:relative;
+    width:min(96vw, calc(92vh * 1.6));
+    aspect-ratio:8/5;
+    background:#000;
+    border:4px solid #333;
+    border-radius:10px;
+    box-shadow:0 0 60px rgba(80,120,255,.15), inset 0 0 80px rgba(0,0,0,.6);
+  }
+  canvas {
+    width:100%; height:100%; display:block;
+    image-rendering:pixelated; image-rendering:crisp-edges;
+    border-radius:6px;
+  }
+  /* CRT 掃描線 */
+  #scan {
+    position:absolute; inset:0; pointer-events:none; border-radius:6px;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0px, rgba(0,0,0,.16) 1px, transparent 2px, transparent 4px);
+    mix-blend-mode:multiply;
+  }
+  #vig {
+    position:absolute; inset:0; pointer-events:none; border-radius:6px;
+    background:radial-gradient(ellipse at center, transparent 60%, rgba(0,0,10,.35) 100%);
+  }
+  #hint {
+    margin-top:10px; color:#8a8a72; font-size:13px; letter-spacing:1px;
+    text-align:center; user-select:none;
+  }
+  #hint b { color:#c8c8a0; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="640" height="400"></canvas>
+  <div id="scan"></div>
+  <div id="vig"></div>
+</div>
+<div id="hint">
+  <b>方向鍵</b> 移動／選擇　<b>Z / Enter</b> 確認／調查　<b>X / Esc</b> 取消／選單　<b>M</b> 音樂開關
+</div>
+<script>
