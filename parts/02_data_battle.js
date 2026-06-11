@@ -7,6 +7,8 @@
 //   三人 vs 拜月教主（6蜂王蜜+2還神丹）：lv10 勝率88%/12.6回合、lv11 勝率97%/10.8回合、lv12 勝率100%/9.5回合，
 //   過程需持續以五氣朝元與補血道具續命（平均耗 3~5 件），符合「lv10~12、約10回合、需要補品」目標。
 //   金錢：仙靈島雜魚 10~28 文/場、鎖妖塔 18~56 文/場。
+//   [難度調整 v2] 三大 BOSS 調降約 20~25%：水魔獸 lv4雙人勝率 85%、
+//   比武月如 lv5 65%/lv6 96%、拜月教主 lv10 97%（各帶少量補品，2000 次模擬）。
 
 const CHARS = {
   xiaoyao: {
@@ -153,24 +155,24 @@ const ENEMIES = {
     drop: { item: 'jinchuang', rate: 0.25 }
   },
   shuimo: {
-    name: '水魔獸', sprite: 'shuimo', hp: 700, atk: 27, mag: 24, def: 16, spd: 14, luk: 8,
+    name: '水魔獸', sprite: 'shuimo', hp: 560, atk: 23, mag: 19, def: 16, spd: 14, luk: 8,
     exp: 280, gold: 200, boss: true,
     skills: [
-      { name: '狂濤', mp: 0, kind: 'magic', power: 16, coef: 1.0, fx: 'water', target: 'all', rate: 0.35 },
-      { name: '濁浪拍擊', mp: 0, kind: 'phys', power: 18, coef: 1.15, fx: 'water', target: 'one', rate: 0.3 }
+      { name: '狂濤', mp: 0, kind: 'magic', power: 12, coef: 1.0, fx: 'water', target: 'all', rate: 0.3 },
+      { name: '濁浪拍擊', mp: 0, kind: 'phys', power: 14, coef: 1.15, fx: 'water', target: 'one', rate: 0.3 }
     ]
   },
   yueru_e: {
-    name: '林月如', sprite: 'yueru_e', hp: 410, atk: 30, mag: 10, def: 15, spd: 24, luk: 12,
+    name: '林月如', sprite: 'yueru_e', hp: 330, atk: 26, mag: 10, def: 15, spd: 18, luk: 12,
     exp: 220, gold: 0, boss: true,
-    skills: [{ name: '劍舞', mp: 0, kind: 'phys', power: 26, coef: 1.2, fx: 'sword', target: 'one', rate: 0.45 }]
+    skills: [{ name: '劍舞', mp: 0, kind: 'phys', power: 20, coef: 1.2, fx: 'sword', target: 'one', rate: 0.35 }]
   },
   baiyue: {
-    name: '拜月教主', sprite: 'baiyue', hp: 3500, atk: 48, mag: 46, def: 30, spd: 28, luk: 15,
+    name: '拜月教主', sprite: 'baiyue', hp: 2700, atk: 40, mag: 36, def: 30, spd: 28, luk: 15,
     exp: 1200, gold: 888, boss: true,
     skills: [
-      { name: '蝕月', mp: 0, kind: 'magic', power: 60, coef: 1.3, fx: 'fire', target: 'one', rate: 0.3 },
-      { name: '黑暗', mp: 0, kind: 'magic', power: 40, coef: 0.9, fx: 'thunder', target: 'all', rate: 0.3 }
+      { name: '蝕月', mp: 0, kind: 'magic', power: 45, coef: 1.3, fx: 'fire', target: 'one', rate: 0.25 },
+      { name: '黑暗', mp: 0, kind: 'magic', power: 30, coef: 0.9, fx: 'thunder', target: 'all', rate: 0.3 }
     ]
   }
 };

@@ -372,7 +372,9 @@ function drawBattle(){
     ctx.restore();
     if(e.hp>0){
       txt(e.name,e.x,e.y+58,'#c8c8a0',12,'center');
-      if(e.edef.boss){ ctx.fillStyle='#400'; ctx.fillRect(e.x-40,e.y+76,80,5); ctx.fillStyle='#c03040'; ctx.fillRect(e.x-40,e.y+76,80*e.hp/e.maxhp,5); }
+      const hpc=e.hp<=e.maxhp*.25?'#f08080':e.hp<=e.maxhp*.5?'#f0d060':'#d8e8d0';
+      txt(`${e.hp}/${e.maxhp}`,e.x,e.y+73,hpc,12,'center',true);
+      if(e.edef.boss){ ctx.fillStyle='#400'; ctx.fillRect(e.x-40,e.y+90,80,5); ctx.fillStyle='#c03040'; ctx.fillRect(e.x-40,e.y+90,80*e.hp/e.maxhp,5); }
     }
     if(BT.ui&&BT.ui.type==='etarget'&&BT.ui.sel===i&&(G.animT>>3)&1) txt('▼',e.x,e.y-92,'#f0d060',20,'center',true);
   });
