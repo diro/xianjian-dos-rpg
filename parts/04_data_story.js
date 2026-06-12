@@ -1,4 +1,5 @@
-// 04_data_story.js — 主線劇情事件腳本（EVENTS）：仙劍奇俠傳 DOS 懷舊版，定義全部 13 個必備事件
+// 04_data_story.js — 主線劇情事件腳本（EVENTS）：仙劍奇俠傳 DOS 懷舊版完整版
+// 第一幕 13 個事件 + 第二幕（SPEC2）15 個事件；evt_tower_top 結尾改為中盤轉折（拜月分身）
 const EVENTS = {
 
   // ── ch0 開場：客棧打工的李逍遙（inn1 auto, cond ch==0 && f_intro==0） ──
@@ -391,7 +392,7 @@ const EVENTS = {
     ]},
   ],
 
-  // ── ch7→8 重頭戲：塔頂決戰拜月教主、救回靈兒、結局（tower3 trigger, cond ch==7） ──
+  // ── ch7→8 中盤轉折：塔頂決戰拜月分身、救回靈兒、南下白河村（tower3 trigger, cond ch==7） ──
   evt_tower_top: [
     {t:'if', k:'ch', op:'==', v:7, then:[
       {t:'say', who:'', text:'塔頂罡風怒號。祭壇之上，靈兒被鎖鏈縛住，氣息微弱。'},

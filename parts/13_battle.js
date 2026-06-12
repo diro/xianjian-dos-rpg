@@ -10,8 +10,10 @@ function bMsg(text,ms=900){
   });
 }
 function bUI(ui){ return new Promise(res=>{ BT.ui={...ui,resolve:(v)=>{ BT.ui=null; res(v); }}; }); }
-function bRowXY(i){ return [8+i*154+100, 322]; }       // 第 i 名隊員臉譜上的數字彈出點
-function bRowFx(i){ return [8+i*154+34, 332]; }        // 第 i 名隊員臉譜上的粒子點
+function bChipW(){ return (BT&&BT.fighters.length>=4)?114:150; }
+function bChipX(i){ return 8+i*(bChipW()+4); }
+function bRowXY(i){ return [bChipX(i)+bChipW()*0.62, 322]; }
+function bRowFx(i){ return [bChipX(i)+26, 332]; }
 function bPop(x,y,t,col,size){ BT.pops.push({x,y,t:String(t),col,size:size||18,vy:-3.2,life:46}); }
 function bSpawn(n,x,y,o={}){
   if(!BT) return;
@@ -367,7 +369,7 @@ function drawBattle(){
     }
     if(e.flash>0&&(e.flash>>1)&1) ctx.globalAlpha=.35;
     const by=e.bump>0?Math.sin(e.bump/16*Math.PI)*10:0;
-    (ENEMY_DRAW[e.edef.sprite]||ENEMY_DRAW.wolf)(ctx,e.x,e.y+by+dropY,t);
+    (ENEMY_DRAW[e.edef.sprite]||ENEMY_DRAW.wolf)(ctx,e.x,e.y+by+dropY,t,e);
     ctx.filter='none';
     ctx.restore();
     if(e.hp>0){
@@ -417,9 +419,10 @@ function drawBattle(){
   winBox(8,8,624,42);
   txt(BT.msg||'',24,20,'#f0ead0',15);
   if(BT.msgResolve&&(G.animT>>4)&1) txt('▼',612,22,'#f0d060',13);
-  // 我方面板（仙劍式臉譜）
+  // 我方面板（仙劍式臉譜，四人自適應）
+  const _cw=bChipW(), _n4=BT.fighters.length>=4;
   BT.fighters.forEach((f,i)=>{
-    const bx=8+i*154, by=300, cw=150;
+    const bx=bChipX(i), by=300, cw=_cw;
     const active=BT.active===f;
     const targeting=BT.ui&&BT.ui.type==='atarget'&&BT.ui.sel===i;
     const gr2=ctx.createLinearGradient(bx,by,bx,by+92);
@@ -427,20 +430,22 @@ function drawBattle(){
     ctx.fillStyle=gr2; ctx.fillRect(bx,by,cw,92);
     ctx.strokeStyle=active?'#f0d060':'#8a6a3a'; ctx.lineWidth=2; ctx.strokeRect(bx+1,by+1,cw-2,90);
     ctx.strokeStyle='#c8a878'; ctx.lineWidth=1; ctx.strokeRect(bx+4.5,by+4.5,cw-9,83);
+    const ps=_n4?44:57;
     ctx.save();
     if(f.hp<=0) ctx.filter='grayscale(1) brightness(.55)';
-    drawFace(ctx,bx+8,by+8,f.sprite,57);
+    drawFace(ctx,bx+7,by+8,f.sprite,ps);
     ctx.restore(); ctx.filter='none';
-    ctx.strokeStyle='#5a4626'; ctx.strokeRect(bx+7.5,by+7.5,58,58);
-    txt(f.name,bx+9,by+64,f.hp>0?'#e8dcc0':'#a05050',13,'left',true);
+    ctx.strokeStyle='#5a4626'; ctx.strokeRect(bx+6.5,by+7.5,ps+1,ps+1);
+    txt(f.name,bx+8,by+(_n4?56:64),f.hp>0?'#e8dcc0':'#a05050',_n4?11:13,'left',true);
+    const nx=bx+ps+12, nw=cw-ps-20;
     const hpCol=f.hp<=0?'#888':f.hp<=f.maxhp*.25?'#f06060':'#fff8e8';
-    txt(String(f.hp),bx+64,by+9,hpCol,20,'left',true);
-    txt('/'+f.maxhp,bx+144,by+15,'#b8a888',12,'right');
-    drawBar(bx+64,by+33,80,4,f.hp/f.maxhp,'hp');
-    txt(String(f.mp),bx+64,by+42,'#7fa8ff',17,'left',true);
-    txt('/'+f.maxmp,bx+144,by+47,'#8898b8',12,'right');
-    drawBar(bx+64,by+64,80,4,f.maxmp?f.mp/f.maxmp:0,'mp');
-    if(active&&(G.animT>>3)&1) txt('●',bx+136,by+70,'#f0d060',11);
+    txt(String(f.hp),nx,by+9,hpCol,_n4?16:20,'left',true);
+    txt('/'+f.maxhp,bx+cw-6,by+15,'#b8a888',_n4?10:12,'right');
+    drawBar(nx,by+33,nw,4,f.hp/f.maxhp,'hp');
+    txt(String(f.mp),nx,by+42,'#7fa8ff',_n4?14:17,'left',true);
+    txt('/'+f.maxmp,bx+cw-6,by+47,'#8898b8',_n4?10:12,'right');
+    drawBar(nx,by+64,nw,4,f.maxmp?f.mp/f.maxmp:0,'mp');
+    if(active&&(G.animT>>3)&1) txt('●',bx+cw-14,by+70,'#f0d060',11);
     if(targeting&&(G.animT>>3)&1) txt('▼',bx+cw/2,by-20,'#f0d060',18,'center',true);
   });
   // 指令視窗（含八卦風小圖示）

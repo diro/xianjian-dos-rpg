@@ -14,17 +14,22 @@ const CHARS = {
   xiaoyao: {
     name: '李逍遙', sprite: 'xiaoyao', joinLv: 1,
     growth: { hp: [80, 22], mp: [20, 6], atk: [14, 4], mag: [8, 3], def: [8, 3], spd: [12, 3], luk: [10, 1] },
-    learn: [{ lv: 6, skill: 'jianqi' }, { lv: 10, skill: 'wanjian' }]   // 御劍術由劇情 evt_jiujian 以 learn 給予
+    learn: [{ lv: 6, skill: 'jianqi' }, { lv: 10, skill: 'wanjian' }, { lv: 15, skill: 'jianshen' }]   // 御劍術由劇情 evt_jiujian 以 learn 給予
   },
   linger: {
     name: '趙靈兒', sprite: 'linger', joinLv: 4,
     growth: { hp: [60, 16], mp: [40, 12], atk: [8, 2], mag: [16, 5], def: [6, 2], spd: [10, 2], luk: [8, 1] },
-    learn: [{ lv: 1, skill: 'shuizhou' }, { lv: 1, skill: 'wuqi' }, { lv: 5, skill: 'leizhou' }, { lv: 8, skill: 'fengzhou' }, { lv: 12, skill: 'shuilong' }]
+    learn: [{ lv: 1, skill: 'shuizhou' }, { lv: 1, skill: 'wuqi' }, { lv: 5, skill: 'leizhou' }, { lv: 8, skill: 'fengzhou' }, { lv: 12, skill: 'shuilong' }, { lv: 14, skill: 'xuepu' }]
   },
   yueru: {
     name: '林月如', sprite: 'yueru', joinLv: 6,
     growth: { hp: [95, 26], mp: [15, 5], atk: [15, 4], mag: [6, 2], def: [10, 3], spd: [10, 2], luk: [7, 1] },
-    learn: [{ lv: 1, skill: 'jianwu' }, { lv: 9, skill: 'xuanfeng' }]
+    learn: [{ lv: 1, skill: 'jianwu' }, { lv: 9, skill: 'xuanfeng' }, { lv: 14, skill: 'nutao' }]
+  },
+  anu: {
+    name: '阿奴', sprite: 'anu', joinLv: 12,
+    growth: { hp: [70, 18], mp: [36, 11], atk: [10, 3], mag: [14, 4], def: [7, 2], spd: [14, 3], luk: [12, 2] },
+    learn: [{ lv: 1, skill: 'fenggu' }, { lv: 13, skill: 'dieyu' }, { lv: 14, skill: 'wanyi' }]
   }
 };
 

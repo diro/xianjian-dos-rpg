@@ -21,6 +21,9 @@ const SPRITE_PAL = {
   maid:      {hair:'#2a1822',skin:'#f7d8b0',top:'#f2bccb',top2:'#d495a8',bot:'#ecdce4',dress:1,buns:1},
   bandit:    {hair:'#15151f',skin:'#dcb494',top:'#303048',top2:'#202032',bot:'#303048',band:'#8c3cf4',dress:1,hood:1},
   baiyue:    {hair:'#ecedf6',skin:'#ecd6c6',top:'#5e3e90',top2:'#462c70',bot:'#3c2658',band:'#caa242',longhair:1,dress:1},
+  anu:       {hair:'#2e1a10',skin:'#f2c79b',top:'#c23a50',top2:'#9a2c40',bot:'#3a4a3a',band:'#f0cf5e',small:1,buns:1},
+  feizei:    {hair:'#3a1820',skin:'#f2c79b',top:'#b03048',top2:'#82203a',bot:'#2a2a3a',band:'#caa242',pony:1},
+  duniang:   {hair:'#1e0f24',skin:'#e8d0e8',top:'#7a2ca0',top2:'#561c78',bot:'#3a2444',longhair:1,dress:1},
 };
 
 function drawPerson(g,x,y,dir,frame,key){

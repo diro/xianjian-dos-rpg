@@ -1,102 +1,127 @@
-# 仙劍 DOS 懷舊版 — 第二幕擴充規格書（南下苗疆篇）
+# 仙劍 DOS 懷舊版 — 完整版擴充規格書（第二幕～終幕）
 
-本文件是擴充契約，**與 SPEC.md 並讀**（格式規則、指令集、條件寫法完全沿用）。
-目標：把現有結局（鎖妖塔 ch7→8 ending）改為「中盤轉折」，往後擴增南下苗疆的第二幕，
-最終戰改為鬼陰山水底城的拜月教主真身，全破時間拉長到 60~90 分鐘。
+與 SPEC.md 並讀（格式/指令集/條件完全沿用）。本擴充把現有結局改為中盤轉折，
+依原作章節脈絡補完後續全部關卡（對白與地圖皆原創，僅沿用公開的故事梗概）。
+全破時間目標 90~150 分鐘。
 
-## 章節重編（ch 0~7 不變；8 起為新內容）
+## 總覽：章節重編（ch0~7 不變）
 
-| ch | 狀態 | 推進方式 |
+| ch | 章名 | 內容（地點） | 推進 |
+|---|---|---|---|
+| 7 | 鎖妖塔(既有) | `evt_tower_top` **改寫結尾**：塔頂 BOSS 改稱「拜月分身」→救回靈兒(join linger,healall)→分身敗退→南下 `{t:'entry',map:'baihe'}` → ch=8。**刪除 ending** |
+| 8 | 白河寒秋 | 白河村 baihe、黑水鎮 heishui、將軍塚 jiangjun1/2 | 塚底 `evt_tomb_boss`(ch==8)：BOSS 赤鬼王 chiguiwang → ch=9 |
+| 9 | 鬼陰驚變 | 鬼陰山 guiyin、鬼陰洞 guiyindong | 洞底 `evt_guiyin_boss`(ch==9)：BOSS 石長老 shizhanglao → 戰後**靈兒被石長老殘黨擄走**(leave linger) → ch=10 |
+| 10 | 揚州擒賊 | 揚州城 yangzhou | 城內 `evt_feizei`(ch==10)：女飛賊事件+BOSS feizei → 得線索（拜月餘黨往蛤蟆山）→ ch=11 |
+| 11 | 蛤蟆鬼母 | 蛤蟆山蟾蜍洞 hama | 進洞 auto `evt_anu_join`(ch==11,f_anu==0)：**阿奴加入**(join anu)；洞底 `evt_hama_boss`(ch==11)：BOSS 金蟾鬼母 jinchan → ch=12 |
+| 12 | 京城蝶舞 | 京城 jingcheng、黑蜘蛛森林 spiderwood | 森林深處 `evt_spider_boss`(ch==12)：BOSS 毒娘子 duniang（前哨 spider×2）→ 得知靈兒被押往南詔 → ch=13 |
+| 13 | 靈山尋藥 | 聖姑家+靈山 lingshan、大理城 dali、火麒麟洞 qilin | 聖姑 NPC `shenggu`→`evt_shenggu`(ch==13 劇情+healall→指點大理)；麒麟洞底 `evt_qilin_boss`(ch==13 後段)：BOSS 火麒麟 huoqilin → 得「麒麟角」(item qilinjiao) → ch=14 |
+| 14 | 南詔水城 | 南詔城 nanzhao、水底迷宮 shuimi | 南詔王宮入口 trigger → 水底迷宮 → 迷宮底 trigger warp → 地下宮殿；`evt_go_digong`(ch==14) → ch=15 |
+| 15 | 最終宿命 | 地下宮殿 digong | 宮心 `evt_final`(ch==15)：巫王樹妖 wuwang 戰 → 水魔獸 shuimo 再戰 → 救回靈兒(join linger,healall) → **拜月教主真身 baiyue2** → 大結局 ending → ch=16 |
+| 16 | 全破 | — | — |
+
+## 檔案分工（追加/修改既有檔案，不可破壞既有內容）
+
+| 檔案 | 負責 agent | 工作 |
 |---|---|---|
-| 7 | 鎖妖塔攻略（不變） | `evt_tower_top` **改寫結尾**：塔頂戰鬥改為「拜月分身」（enemy id 仍用 `baiyue`，劇情稱分身）→ 勝後救回靈兒（join+healall）→ 分身敗退放話「苗疆鬼陰山，恭候各位」→ 三人乘船南下 → `{t:'entry',map:'baihe'}` → ch=8。**此處不再 ending** |
-| 8 | 白河村。村民傳言將軍塚鬧鬼、擋住南下官道。 | 將軍塚入口 trigger `evt_tomb_gate`（cond ch==8 進入劇情；ch>8 自由進出）。塚內二層攻頂 → 塚底 trigger `evt_tomb_boss`（cond ch==8）：將軍亡魂 BOSS 戰 → 得「將軍玉符」(item yufu) → ch=9 |
-| 9 | 官道開通，可前往苗疆。 | 白河村南口 trigger `evt_go_miao`（ch>=9 放行，否則說官道被陰氣封住）→ 進苗疆時 auto `evt_anu_join`（cond ch==9 && f_anu==0）：阿奴登場解蠱救眾人 → **阿奴入隊**（join anu）→ ch=10 |
-| 10 | 黑苗寨。聖姑指點：拜月教主真身在鬼陰山下水底城。 | 寨中 NPC `shenggu` → `evt_shenggu`（ch==10：劇情+healall+贈物 → ch=11；ch>10 簡短叮囑） |
-| 11 | 鬼陰山開放。 | 苗疆北口 trigger `evt_go_guiyin`（ch>=11 放行）→ 鬼陰山(guiyin) 攻頂 → 山頂洞口 warp → 水底城(shuidi) → 城心 trigger `evt_final`（cond ch==11）：教徒前哨戰 ['bandit','bandit','bandit'] → 真身對話 → BOSS 戰 ['baiyue2'] → 大結局演出 → ch=12 → `{t:'ending', lines:[...]}` |
-| 12 | 全破。 | — |
+| `parts/03_data_maps.js` | maps-A | 追加 8 張：baihe heishui jiangjun1 jiangjun2 guiyin guiyindong yangzhou hama |
+| `parts/03b_data_maps2.js` | maps-B | **新檔**，`Object.assign(MAPS,{...})` 追加 8 張：jingcheng spiderwood lingshan dali qilin nanzhao shuimi digong |
+| `parts/04_data_story.js` | story | 改寫 evt_tower_top 結尾；追加全部新事件；ending 移到 evt_final |
+| `parts/02_data_battle.js` | battle | 追加新敵人/anu/新技能/新物品 |
 
-## 檔案分工（**全部用「修改/追加既有檔案」**，不可破壞既有內容）
+maps-B 注意：03b 在 03 之後載入，開頭寫 `Object.assign(MAPS, { ...8張圖... });`，
+node --check 通過即可（MAPS 已於 03 定義）。
 
-| 檔案 | 工作 |
-|---|---|
-| `parts/03_data_maps.js` | **追加** 6 張新地圖至 MAPS；不可動既有地圖（除了允許：在 `baihe` 相關警示處不需動既有圖，新圖之間自行連通） |
-| `parts/04_data_story.js` | **改寫** `evt_tower_top` 結尾段；**追加**新事件；**改寫** ending 字幕（移到 evt_final 內，舊 ending 行可沿用+擴充） |
-| `parts/02_data_battle.js` | **追加** 新敵人/新角色 anu/新技能/新物品；**不改**既有平衡（前面 BOSS 已調過） |
+## 新地圖清單
 
-## 新地圖清單（id 固定）
-
-| id | 名稱 | 約略尺寸 | music | battlebg | encounter | 必備內容 |
+| id | 名稱 | 尺寸約 | music | battlebg | encounter（rate .08~.10） | 必備 |
 |---|---|---|---|---|---|---|
-| `baihe` | 白河村 | 32x24 | town | shore | 無 | 水鄉風（河+橋+木屋）、NPC `shop_bh`(inline shop)、`innkeep_bh`(inline 付費休息 30 文，仿 evt_suzinn 平時分支)、路人 2~3、北口→將軍塚入口 trigger `evt_tomb_gate`、南口 trigger `evt_go_miao` |
-| `jiangjun1` | 將軍塚·上層 | 24x18 | tower | cave | rate .09: m_fire/m_wraith/zombie | 迷宮走廊、寶箱×2、樓梯→jiangjun2 |
-| `jiangjun2` | 將軍塚·墓室 | 22x14 | boss | cave | rate .08: m_wraith/zombie | 寶箱×1、墓室中央 trigger `evt_tomb_boss`(cond ch==8)、回程樓梯 |
-| `miaojiang` | 黑苗寨 | 32x24 | island | forest | 無 | 吊腳樓風（木屋+柵欄+花）、auto `evt_anu_join`(ch==9,f_anu==0)、NPC `shenggu` 聖姑→`evt_shenggu`、`shop_mj`(inline shop)、苗人路人 2~3（sprite 用 vill1/2/3/maid）、北口 trigger `evt_go_guiyin` |
-| `guiyin` | 鬼陰山 | 28x26 | tower | forest | rate .09: m_shanxiao/m_shell/bandit | 山路曲折（山壁17/岩石9/樹1）、寶箱×2、山頂洞口 warp→shuidi |
-| `shuidi` | 水底城 | 26x18 | boss | cave | rate .08: m_shui/m_fish | 幽藍水宮（水2/深水24/石柱23/橋7）、寶箱×1、城心 trigger `evt_final`(cond ch==11) |
+| baihe | 白河村 | 30x22 | town | shore | 無 | 水鄉（河+橋+木屋）；`shop_bh` 商店、`innkeep_bh` 付費休息(30文)、路人；北口→jiangjun1 入口 trigger `evt_tomb_gate`；東口→heishui 純warp；南口 trigger `evt_go_guiyin`(ch>=9 放行) |
+| heishui | 黑水鎮 | 26x20 | town2 | forest | 無 | 陰沉小鎮；`shop_hs` 商店、路人台詞暗示拜月教滲透；西口回 baihe |
+| jiangjun1 | 將軍塚·墓道 | 24x18 | tower | cave | m2/m19/zombie | 迷宮+寶箱×2、樓梯→jiangjun2 |
+| jiangjun2 | 將軍塚·墓室 | 22x14 | boss | cave | m19/zombie | 寶箱×1、中央 `evt_tomb_boss`(ch==8) |
+| guiyin | 鬼陰山 | 28x24 | tower | forest | m13/m16/bandit | 山路（山壁/岩石/樹）、寶箱×2、山頂洞口→guiyindong |
+| guiyindong | 鬼陰洞 | 24x16 | boss | cave | m7/m13 | 寶箱×1、洞底 `evt_guiyin_boss`(ch==9) |
+| yangzhou | 揚州城 | 32x24 | town2 | hall | 無 | 繁華大城；`shop_yz` 商店、`innkeep_yz` 休息(50文)、城中廣場 trigger `evt_feizei`(ch==10)、路人；南口 trigger `evt_go_hama`(ch>=11) |
+| hama | 蛤蟆山蟾蜍洞 | 26x20 | tower | cave | m14/m18/m6 | auto `evt_anu_join`(ch==11,f_anu==0)、寶箱×2、洞底 `evt_hama_boss`(ch==11)、出口 trigger `evt_go_jing`(ch>=12) |
+| jingcheng | 京城 | 34x26 | town | hall | 無 | 皇城氣派（紅毯/石柱/屋頂）；`shop_jc` 商店、`innkeep_jc` 休息(80文)、路人；東口 trigger→spiderwood |
+| spiderwood | 黑蜘蛛森林 | 28x24 | tower | forest | spider/m9/m10 | 密林迷宮、寶箱×2、深處 `evt_spider_boss`(ch==12) |
+| lingshan | 聖姑家·靈山 | 26x20 | island | forest | m3/m12 | 仙氣山林+小屋；NPC `shenggu`→`evt_shenggu`、寶箱×1；南口 trigger `evt_go_dali`(ch>=13) |
+| dali | 大理城 | 30x22 | town2 | shore | 無 | 蒼山洱海風（水+花+白牆）；`shop_dl` 商店、`innkeep_dl` 休息(60文)；西口→qilin 入口 trigger |
+| qilin | 火麒麟洞 | 24x18 | boss | cave | m1/m2/m4 | 火紅洞窟（岩石/山壁、紅毯當熔岩帶）、寶箱×2、洞底 `evt_qilin_boss`(ch==13) |
+| nanzhao | 南詔城 | 30x24 | town | forest | 無 | 異域王城；`shop_nz` 商店、`innkeep_nz` 休息(100文)、路人憂心國事；王宮門 trigger `evt_go_digong`(ch>=14)→shuimi |
+| shuimi | 水底迷宮 | 26x22 | tower | cave | m22/m14/m18 | 幽藍水宮迷路（水/深水/橋/石柱）、寶箱×2、迷宮底 warp→digong |
+| digong | 地下宮殿 | 24x16 | boss | tower | 無 | final 氣氛（石柱/紅毯/深水緣）、宮心 `evt_final`(ch==15) |
 
-寶箱內容從物品清單挑高階品（xianlu/jiuzhuan/tianxianyulu/fengwangmi）。寶箱旗標 `c_` 前綴續用（c_j1a 等）。
+寶箱用高階品（xianlu/jiuzhuan/tianxianyulu/fengwangmi/huanhunxiang），旗標 c_ 前綴。
+商店進貨由 battle agent 的 ITEMS 定價；建議愈後期賣愈高階。
 
-## 必備事件 ID（story agent 全部要定義；既有事件除 evt_tower_top 外不可改）
+## 必備事件 ID（story agent）
 
-`evt_tomb_gate` `evt_tomb_boss` `evt_go_miao` `evt_anu_join` `evt_shenggu` `evt_go_guiyin` `evt_final`
+`evt_tomb_gate` `evt_tomb_boss` `evt_go_guiyin` `evt_guiyin_boss` `evt_feizei` `evt_go_hama`
+`evt_anu_join` `evt_hama_boss` `evt_go_jing` `evt_spider_boss` `evt_shenggu` `evt_go_dali`
+`evt_qilin_boss` `evt_go_digong` `evt_final`
 
-劇情要求：
-- 沿用人物口吻；阿奴：古靈精怪苗族少女，自稱「小阿奴」，喚月如「姊姊」、逍遙「呆子」。
-- `evt_tower_top` 改寫規則：保留原本開頭與前哨戰；`battle ['baiyue']` 勝利分支改為——救靈兒(join linger, healall)→分身化霧敗退放話→簡短三人對話→`{t:'flag',k:'ch',v:8}`→乘船南下演出(fade/music)→`{t:'entry',map:'baihe'}`→抵達對話收尾。**刪除原 ending 指令**。
-- `evt_anu_join`：眾人中蠱倒地→阿奴登場唱蠱歌解毒→鬥嘴→join anu→ch=10。要有 fade/sfx/wait 演出感。
-- `evt_final`（重頭戲，25+ 指令）：水底城心、月光倒影；前哨戰 bandit×3（戰前 healall）→ 真身現身道出「逆天改命」妄念 → battle ['baiyue2']（不可逃，戰前不再 healall，考驗資源）→ 勝後四人各自一句收尾 + 靈兒身世點題 → ch=12 → ending 字幕 20~28 行（接續舊字幕風格：後記+製作名單梗+「-全劇終-」「感謝遊玩完整版」）。
-- 全部新事件開頭都要處理重複觸發（if ch 分支）。
+劇情要求（全部原創對白，不可抄攻略站文字）：
+- 口吻沿用。阿奴：古靈精怪苗族少女，自稱「小阿奴」，喚月如「姊姊」、逍遙「呆子」。
+- ch9 靈兒離隊是重要情感戲（逍遙自責、月如打氣）；此後各章對白要持續牽掛靈兒。
+- `evt_anu_join`：眾人中蟾毒倒地→阿奴唱蠱歌解毒→鬥嘴→join anu→ch=12 由 evt_hama_boss 設定（anu join 後 ch 仍 11）。
+- `evt_final`（重頭戲 30+ 指令）：三連戰 wuwang → shuimo →（救靈兒 join+healall）→ baiyue2；
+  各戰之間有對話喘息；敗北=Game Over；勝後四人收尾+靈兒身世點題+大結局 ending 字幕 24~30 行
+  （後記+製作名單梗+「-全劇終-」「感謝遊玩完整版」）。
+- 每個事件處理重複觸發（if ch 分支）；跨圖一律 entry。
+- 女飛賊事件結尾她敗逃留線索（不入隊）。
 
 ## 戰鬥資料（battle agent）
 
-### 新角色（追加到 CHARS）
+### 新角色
 ```
-anu: { name:'阿奴', sprite:'anu', joinLv:11,
-  growth:{ hp:[70,18], mp:[36,11], atk:[10,3], mag:[14,4], def:[7,2], spd:[14,3], luk:[12,2] },
-  learn:[ {lv:1,skill:'fenggu'}, {lv:12,skill:'dieyu'}, {lv:13,skill:'wanyi'} ] }
+anu: { name:'阿奴', sprite:'anu', joinLv:12,
+  growth:{hp:[70,18],mp:[36,11],atk:[10,3],mag:[14,4],def:[7,2],spd:[14,3],luk:[12,2]},
+  learn:[{lv:1,skill:'fenggu'},{lv:13,skill:'dieyu'},{lv:14,skill:'wanyi'}] }
 ```
-（身法/吉運型蠱師：快、會心高、HP 偏低。數值可微調但保持此定位。）
 
-### 新技能（追加到 SKILLS；id 固定）
-- `fenggu` 蜂蠱：magic 單體，中威力低耗，fx:'wind'
-- `dieyu` 蝶舞：heal 全體（target:'allies'），fx:'heal'
-- `wanyi` 萬蟻蝕象：magic 全體，fx:'wind'
-- `jianshen` 劍神：李逍遙 lv14 習得（learn 表追加 {lv:14,skill:'jianshen'}），phys 全體大威力，fx:'sword'
-- `nutao` 怒濤劍：林月如 lv13 習得（learn 表追加），phys 單體大威力，fx:'sword'
+### 新技能（id 固定）
+`fenggu`蜂蠱(magic單體,fx wind)、`dieyu`蝶舞(heal全體 target:'allies')、`wanyi`萬蟻蝕象(magic全體,fx wind)、
+`jianshen`劍神(逍遙 learn 表追加 lv15, phys全體大)、`nutao`怒濤劍(月如 learn 表追加 lv14, phys單體大)、
+`xuepu`雪霰咒(靈兒 learn 表追加 lv14, magic全體, fx water)
 
-### 新物品（追加到 ITEMS；id 固定）
-- `xianlu` 仙露：HP+1200，450 文
-- `jiuzhuan` 九轉還魂丹：復活並全滿（type:'revive', rate:1.0），800 文
-- `yufu` 將軍玉符：key 道具（劇情）
+### 新物品（id 固定）
+`xianlu`仙露(HP+1200,450文)、`jiuzhuan`九轉還魂丹(revive rate:1.0,800文)、
+`qilinjiao`麒麟角(key,劇情)、`yufu`將軍玉符(key,劇情，赤鬼王戰後由事件 give)
 
-商店進貨：`shop_bh`=['jinchuang','fengwangmi','huanshendan','huanhunxiang','xianlu']、
-`shop_mj`=['fengwangmi','xianlu','huanshendan','jiuzhuan','tianxianyulu']
+### 新敵人（id 固定；sprite 鍵用下表，引擎以點陣圖實作）
 
-### 新敵人（追加到 ENEMIES；id 與 sprite 鍵固定，sprite 由引擎以點陣圖實作）
+雜魚（exp/gold 由平衡目標推）：
+| id | 名稱 | sprite | | id | 名稱 | sprite |
+|---|---|---|---|---|---|---|
+| m2 | 燐火 | m2 | | m19 | 怨靈 | m19 |
+| m13 | 山魈 | m13 | | m16 | 石甲蠱 | m16 |
+| m7 | 陰魂 | m7 | | m14 | 蟾妖 | m14 |
+| m18 | 涎滑怪 | m18 | | m6 | 青蟒 | m6 |
+| m9 | 毒蛾 | m9 | | m10 | 蠱蟲 | m10 |
+| m1 | 火鬼 | m1 | | m4 | 洞妖 | m4 |
+| m3 | 藤精 | m3 | | m12 | 草魅 | m12 |
+| m22 | 魚妖 | m22 | | | | |
 
-| id | 名稱 | sprite | 定位 |
-|---|---|---|---|
-| `m_fire` | 燐火 | m_fire | 將軍塚雜魚，magic 型 |
-| `m_wraith` | 怨靈 | m_wraith | 將軍塚雜魚 |
-| `m_general` | 將軍亡魂 | m_general | **BOSS**：ch8 末，三人 lv11~12 |
-| `m_shanxiao` | 山魈 | m_shanxiao | 鬼陰山雜魚，phys 重擊 |
-| `m_shell` | 石甲蠱 | m_shell | 鬼陰山雜魚，高防低速 |
-| `m_gu` | 蠱蟲 | m_gu | 苗疆/鬼陰山雜魚，快 |
-| `m_moth` | 毒蛾 | m_moth | 雜魚，magic 全體小傷害技 |
-| `m_shui` | 水妖 | m_shui | 水底城雜魚 |
-| `m_fish` | 魚妖 | m_fish | 水底城雜魚 |
-| `baiyue2` | 拜月教主·真身 | baiyue2 | **最終 BOSS** |
+BOSS：
+| id | 名稱 | sprite | 時點 | 平衡目標（帶 3~6 補品、2000 次模擬） |
+|---|---|---|---|---|
+| chiguiwang | 赤鬼王 | m8 | ch8 三人 lv11~12 | 勝率 ~85% |
+| shizhanglao | 石長老 | m16 | ch9 三人 lv12~13 | ~85%（高防，技能石化重擊=高傷單體） |
+| feizei | 女飛賊 | feizei | ch10 二人(逍遙月如) lv13 | ~88%（高速高閃避感=spd 高） |
+| jinchan | 金蟾鬼母 | m14 | ch11 三人(含阿奴) lv13~14 | ~85%（毒霧全體） |
+| duniang | 毒娘子 | duniang | ch12 三人 lv14 | ~85%（前哨 spider×2 消耗後） |
+| huoqilin | 火麒麟 | m15 | ch13 三人 lv15 | ~85%（烈焰全體強） |
+| wuwang | 巫王樹妖 | m3 | ch15 三人 lv16 | 三連戰第一場 ~95% |
+| shuimo2 | 水魔獸·再臨 | shuimo | ch15 三人 lv16 | 第二場 ~92%（沿用 shuimo 圖，數值新開 id） |
+| baiyue2 | 拜月教主·真身 | baiyue2 | ch15 四人 lv16（靈兒歸隊滿血） | 終戰 ~88%、14~18 回合、hp 5200~6000 |
 
-### 平衡目標（用 SPEC.md 公式 + node 模擬 2000 次驗證，結論寫進檔案註解）
-
-- 將軍塚雜魚：隊伍 lv10→12（約 10~12 場）；每場 exp 240~320、金 30~70。
-- 將軍亡魂：三人 lv11、帶 3~4 補品 → 勝率 85% 上下、10~14 回合。技能要有威脅（全體陰氣+單體重擊）。
-- 鬼陰山/水底城雜魚：四人 lv12→15（約 12~15 場）；每場 exp 400~600。
-- 拜月教主真身（baiyue2）：四人 lv14~15、帶 4~6 補品 → 勝率 ~90%、12~16 回合；
-  hp 估 4200~5000、技能三個（強單體/全體/偶發自療或蓄力大招擇二一），exp 2500、gold 1500。
-- 經驗曲線沿用 `30(L-1)²+70(L-1)`。
+雜魚平衡：將軍塚 lv10→12；鬼陰 lv12→13；蛤蟆 lv13→14；蜘蛛森林 lv14→15；麒麟洞 lv15→16；
+水底迷宮 lv16（撐到終戰）。每場 exp 隨段位 260→700 遞增。經驗曲線沿用。
+模擬結論寫進檔案註解。INIT 不變。
 
 ## 驗收
 
-每位 agent 改完自己的檔案必須 `node --check`，並執行 `/Users/diro/project/rpg-game/build.sh`
-確認整體串接通過。不可改動規格未授權的區段。
+各 agent：node --check 自己的檔案 + 跑 `/Users/diro/project/rpg-game/build.sh` 串接通過。
+（build.sh 已含 03b——若 cat 清單沒有，請在 03 之後補上 `parts/03b_data_maps2.js`。）
+maps agent 用 node 腳本驗證列長/可走/觸發座標/BFS 連通（同第一幕標準）。

@@ -17,7 +17,7 @@ const G = {
   npcs:[], hiddenNpc:new Set(),
   dlg:null, choice:null, shop:null, menus:[],
   fadeA:0, fadeJob:null, irisR:1, irisJob:null, shake:0, animT:0, amb:null,
-  god:false, banner:null, expParts:[],
+  god:false, banner:null, expParts:[], iso:true,
   followers:[], trail:[],
   lock:false, evtBusy:false,
   toast:null, mapToast:null,
@@ -339,6 +339,7 @@ const PORTRAIT_MAP={
   '拜月教主':'baiyue','拜月教徒':'bandit','護衛':'guard','家丁':'guard','客棧老闆':'innkeep',
   '雜貨鋪老闆':'shop','藥鋪老闆':'shop','侍女':'maid','賣花姑娘':'maid','小石頭':'kid','小乞兒':'kid',
   '街坊':'vill1','王大嬸':'vill1','老書生':'vill2','酒客':'vill2','老漁夫':'vill3','老丈':'vill3',
+  '阿奴':'anu','小阿奴':'anu','聖姑':'grandma','女飛賊':'feizei','毒娘子':'duniang',
 };
 function showSay(who,text){
   if(CHARS[who]) who=CHARS[who].name;   // 劇本若誤用角色鍵，轉成顯示名
@@ -622,6 +623,7 @@ function normKey(e){
     case 'x': case 'X': case 'Escape': return 'cancel';
     case 'm': case 'M': return 'music';
     case 'g': case 'G': return 'god';
+    case 'v': case 'V': return 'view';
   }
   return null;
 }
@@ -636,6 +638,7 @@ window.addEventListener('keyup',e=>{ const k=normKey(e); if(k) keys[k]=false; })
 function onKeyPress(k){
   if(k==='music'){ toast(toggleMusic()?'♪ 音樂：開':'♪ 音樂：關'); return; }
   if(k==='god'){ G.god=!G.god; sfx(G.god?'lvup':'cancel'); toast(G.god?'★ 無敵模式：開':'無敵模式：關'); return; }
+  if(k==='view'){ G.iso=!G.iso; sfx('ok'); toast(G.iso?'視角：斜45°（類3D）':'視角：俯視'); return; }
   if(G.banner){ if(k==='ok') G.banner.t=Math.max(G.banner.t,G.banner.dur-10); return; }
   switch(G.mode){
     case 'title': titleKey(k); break;
@@ -664,8 +667,68 @@ function camera(){
   if(G.shake>0){ cx+=(Math.random()-.5)*8; cy+=(Math.random()-.5)*8; }
   return [cx,cy];
 }
+/* ===== 類3D 斜45°渲染（地表剪切菱形、牆體擠出、人物直立） ===== */
+const ISO_PRISM=new Set([4,17,19,20,23]);     // 擠出成立體稜柱的磚
+const ISO_SIDE={4:['#7b7b83','#5a5a62'],17:['#4e4e59','#3c3c46'],19:['#36446a','#283450'],20:['#7b7b83','#5a5a62'],23:['#3e3e4a','#2e2e3a']};
+const ISO_H=26;
+function drawExploreIso(){
+  const m=MAPS[G.map]; if(!m) return;
+  const tNow=G.animT*16.7, p=G.player;
+  const camX=(p.px-p.py)-320, camY=(p.px+p.py)/2+16-200;
+  let shx=0, shy=0;
+  if(G.shake>0){ shx=(Math.random()-.5)*8; shy=(Math.random()-.5)*8; }
+  ctx.fillStyle='#06060c'; ctx.fillRect(0,0,640,400);
+  const objs=[];
+  // 地面層
+  for(let y=0;y<m.h;y++) for(let x=0;x<m.w;x++){
+    const ix=(x-y)*32-camX+shx, iy=(x+y)*16-camY+shy;
+    if(ix<-80||ix>720||iy<-90||iy>470) continue;
+    const id=m.tiles[y][x];
+    if(ISO_PRISM.has(id)){ objs.push({s:x+y, prism:true, x, y, id, ix, iy}); continue; }
+    ctx.setTransform(1,.5,-1,.5, ix, iy);
+    drawTileAt(ctx, id, 0, 0, x, y, tNow);
+  }
+  ctx.setTransform(1,0,0,1,0,0);
+  // 物件層：稜柱 + 角色，依對角線深度排序
+  const ent=(px,py,f)=>objs.push({s:(px+py)/TS+0.45, f});
+  for(const n of visibleNpcs()){
+    const ix=(n.px+16)-(n.py+16)-camX+shx+0, iy=((n.px+16)+(n.py+16))/2-camY+shy;
+    if(n.sprite==='chest'||n.sprite==='chestopen') ent(n.px,n.py,()=>drawChest(ctx,Math.round(ix-16),Math.round(iy+4),n.sprite==='chestopen'));
+    else ent(n.px,n.py,()=>drawPerson(ctx,Math.round(ix-16),Math.round(iy-10),n.dir,n.wmoving?(G.animT>>3)&3:0,n.sprite));
+  }
+  G.followers.forEach((fl,i)=>{
+    const ix=(fl.px+16)-(fl.py+16)-camX+shx, iy=((fl.px+16)+(fl.py+16))/2-camY+shy;
+    objs.push({s:(fl.px+fl.py)/TS+0.45-0.001*(i+1), f:()=>drawPerson(ctx,Math.round(ix-16),Math.round(iy-10),fl.dir,fl.moving?(G.animT>>3)&3:0,fl.key)});
+  });
+  { const ix=(p.px+16)-(p.py+16)-camX+shx, iy=((p.px+16)+(p.py+16))/2-camY+shy;
+    objs.push({s:(p.px+p.py)/TS+0.451, f:()=>drawPerson(ctx,Math.round(ix-16),Math.round(iy-10),p.dir,p.moving?(G.animT>>3)&3:0,'xiaoyao')}); }
+  objs.sort((a,b)=>a.s-b.s);
+  const isP=(x,y)=>x>=0&&y>=0&&x<m.w&&y<m.h&&ISO_PRISM.has(m.tiles[y][x]);
+  for(const o of objs){
+    if(!o.prism){ o.f(); continue; }
+    const {x,y,id,ix,iy}=o;
+    const col=ISO_SIDE[id]||ISO_SIDE[4];
+    ctx.fillStyle=col[1];
+    ctx.beginPath(); ctx.moveTo(ix-32,iy+16); ctx.lineTo(ix,iy+32); ctx.lineTo(ix,iy+32-ISO_H); ctx.lineTo(ix-32,iy+16-ISO_H); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=col[0];
+    ctx.beginPath(); ctx.moveTo(ix+32,iy+16); ctx.lineTo(ix,iy+32); ctx.lineTo(ix,iy+32-ISO_H); ctx.lineTo(ix+32,iy+16-ISO_H); ctx.closePath(); ctx.fill();
+    ctx.setTransform(1,.5,-1,.5, ix, iy-ISO_H);
+    drawTileAt(ctx, id, 0, 0, x, y, tNow);
+    ctx.setTransform(1,0,0,1,0,0);
+  }
+  // 色調與粒子（沿用）
+  let tint=null;
+  if(m.music==='tower') tint='rgba(70,40,120,.14)';
+  else if(m.battlebg==='hall') tint='rgba(255,190,110,.06)';
+  else if(m.music==='island') tint='rgba(90,120,40,.08)';
+  else if(m.music==='town'||m.music==='town2') tint='rgba(80,66,26,.10)';
+  if(tint){ ctx.fillStyle=tint; ctx.fillRect(0,0,640,400); }
+  drawAmbient();
+  drawExpParts();
+}
 function drawExplore(){
   const m=MAPS[G.map]; if(!m) return;
+  if(G.iso){ drawExploreIso(); return; }
   const [cx,cy]=camera();
   const tNow=G.animT*16.7;
   ctx.fillStyle='#000'; ctx.fillRect(0,0,640,400);
