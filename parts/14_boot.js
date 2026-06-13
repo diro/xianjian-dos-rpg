@@ -4,6 +4,7 @@ window.PAL = {
   EVENTS:()=>EVENTS, MAPS:()=>MAPS, doSave, doLoad,
   tick:()=>{ update(); draw(); },                                            // 供測試/背景分頁手動推進
   pump:async n=>{ for(let i=0;i<n;i++){ update(); draw(); await Promise.resolve(); } },
+  jumpChapter:c=>jumpChapter(c), CHAPTERS:()=>CHAPTERS,
 };
 buildTiles();
 toTitle();
@@ -40,6 +41,8 @@ loop();
   $('tb-music').addEventListener('click',()=>{ ensureAudio(); toast(toggleMusic()?'♪ 音樂：開':'♪ 音樂：關'); });
   function setPad(on){ pad.classList.toggle('on',on); document.body.classList.toggle('pad-on',on); }
   padBtn.addEventListener('click',()=>setPad(!pad.classList.contains('on')));
+  $('tb-cheat').addEventListener('click',()=>{ ensureAudio();
+    if(PAL.G.cheat){ PAL.G.cheat=null; } else if(['title','explore','menu'].includes(PAL.G.mode)) openCheat(); });
   syncView();
   setInterval(syncView,500);
   // 觸控裝置預設顯示虛擬按鍵

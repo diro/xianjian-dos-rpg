@@ -17,7 +17,7 @@ const G = {
   npcs:[], hiddenNpc:new Set(),
   dlg:null, choice:null, shop:null, menus:[],
   fadeA:0, fadeJob:null, irisR:1, irisJob:null, shake:0, animT:0, amb:null,
-  god:false, banner:null, expParts:[], iso:true,
+  god:false, banner:null, expParts:[], iso:true, cheat:null,
   followers:[], trail:[],
   lock:false, evtBusy:false,
   toast:null, mapToast:null,
@@ -611,6 +611,68 @@ async function endingSeq(lines){
   await fadeTo(0,600);
 }
 
+/* ---------- 作弊：跳關 ---------- */
+const CHAPTERS=[
+  {ch:0,  label:'第一章 · 余杭客棧',   map:'inn1',     party:[['xiaoyao',1]], gold:100},
+  {ch:1,  label:'第一章 · 學成御劍',   map:'yuhang',   party:[['xiaoyao',2]], sk:{xiaoyao:['yujian']}, gold:150},
+  {ch:2,  label:'第二章 · 仙靈島',     map:'island',   party:[['xiaoyao',3]], sk:{xiaoyao:['yujian']}, gold:200},
+  {ch:4,  label:'第二章 · 水月宮得藥', map:'island',   party:[['xiaoyao',4],['linger',4]], sk:{xiaoyao:['yujian']}, items:{lingyao:1}, gold:300},
+  {ch:5,  label:'第三章 · 蘇州城',     map:'suzhou',   party:[['xiaoyao',5],['linger',5]], sk:{xiaoyao:['yujian']}, fl:{f_cure:1}, gold:500},
+  {ch:6,  label:'第三章 · 悅來客棧',   map:'suzinn',   party:[['xiaoyao',6],['linger',6],['yueru',6]], sk:{xiaoyao:['yujian']}, fl:{f_cure:1}, gold:700},
+  {ch:7,  label:'第四章 · 鎖妖塔',     map:'tower1',   party:[['xiaoyao',8],['yueru',8]], sk:{xiaoyao:['yujian']}, fl:{f_cure:1}, gold:900},
+  {ch:8,  label:'第五章 · 白河村',     map:'baihe',    party:[['xiaoyao',11],['linger',11],['yueru',11]], sk:{xiaoyao:['yujian']}, fl:{f_cure:1}, gold:1600},
+  {ch:9,  label:'第五章 · 鬼陰山',     map:'guiyin',   party:[['xiaoyao',12],['linger',12],['yueru',12]], sk:{xiaoyao:['yujian']}, fl:{f_cure:1}, gold:2200},
+  {ch:10, label:'第六章 · 揚州城',     map:'yangzhou', party:[['xiaoyao',13],['yueru',13]], sk:{xiaoyao:['yujian']}, fl:{f_cure:1}, gold:2800},
+  {ch:11, label:'第六章 · 蛤蟆山',     map:'hama',     party:[['xiaoyao',13],['yueru',13]], sk:{xiaoyao:['yujian']}, fl:{f_cure:1,f_anu:0}, gold:3000},
+  {ch:12, label:'第七章 · 京城',       map:'jingcheng',party:[['xiaoyao',14],['yueru',14],['anu',14]], sk:{xiaoyao:['yujian']}, fl:{f_cure:1,f_anu:1}, gold:4000},
+  {ch:13, label:'第七章 · 靈山聖姑',   map:'lingshan', party:[['xiaoyao',15],['yueru',15],['anu',15]], sk:{xiaoyao:['yujian']}, fl:{f_cure:1,f_anu:1}, gold:5000},
+  {ch:14, label:'第八章 · 南詔城',     map:'nanzhao',  party:[['xiaoyao',16],['yueru',16],['anu',16]], sk:{xiaoyao:['yujian']}, fl:{f_cure:1,f_anu:1}, gold:6000},
+  {ch:15, label:'終章 · 地下宮殿決戰', map:'digong',   party:[['xiaoyao',16],['yueru',16],['anu',16]], sk:{xiaoyao:['yujian']}, fl:{f_cure:1,f_anu:1}, gold:7000},
+];
+function baselineItems(ch){
+  if(ch<=2) return {shuerguo:3,jinchuang:2};
+  if(ch<=6) return {jinchuang:5,huanshendan:2,huanhunxiang:1};
+  if(ch<=10) return {jinchuang:8,fengwangmi:4,huanshendan:3,huanhunxiang:2};
+  return {fengwangmi:6,xianlu:4,huanshendan:4,huanhunxiang:3,jiuzhuan:1};
+}
+async function jumpChapter(c){
+  G.cheat=null; G.lock=true;
+  G.flags=Object.assign({f_intro:1, ch:c.ch}, c.fl||{});
+  G.gold=c.gold||100;
+  G.items=Object.assign(baselineItems(c.ch), c.items||{});
+  G.allChars={}; G.party=[];
+  for(const [key,lv] of c.party){
+    const ch=makeChar(key,lv);
+    (c.sk&&c.sk[key]||[]).forEach(s=>{ if(SKILLS[s]&&!ch.skills.includes(s)) ch.skills.push(s); });
+    G.allChars[key]=ch; G.party.push(ch);
+  }
+  G.evtBusy=false; G.menus=[]; G.dlg=null; G.choice=null; G.shop=null; G.banner=null;
+  G.mode='explore'; syncFollowers();
+  const e=MAPS[c.map].entry; G.lock=false;
+  await warpTo(c.map, e.x, e.y, e.dir);
+  toast('已跳至：'+c.label);
+}
+function openCheat(){ sfx('ok'); G.cheat={sel:CHAPTERS.findIndex(c=>c.ch===(G.flags.ch||0))}; if(G.cheat.sel<0)G.cheat.sel=0; }
+function cheatKey(k){
+  const c=G.cheat;
+  if(k==='up'){ c.sel=(c.sel+CHAPTERS.length-1)%CHAPTERS.length; sfx('cur'); }
+  else if(k==='down'){ c.sel=(c.sel+1)%CHAPTERS.length; sfx('cur'); }
+  else if(k==='ok'){ jumpChapter(CHAPTERS[c.sel]); }
+  else if(k==='cancel'){ sfx('cancel'); G.cheat=null; }
+}
+function drawCheat(){
+  ctx.fillStyle='rgba(0,0,8,.72)'; ctx.fillRect(0,0,640,400);
+  const n=CHAPTERS.length, rh=22, x=150, w=340, h=n*rh+50, y=(400-h)/2;
+  winBox(x,y,w,h);
+  txt('★ 跳關作弊 ★',x+w/2,y+12,'#f0d060',17,'center',true);
+  txt('↑↓ 選擇　確認 跳關　取消 關閉',x+w/2,y+32,'#8a9',12,'center');
+  CHAPTERS.forEach((c,i)=>{
+    const yy=y+48+i*rh;
+    if(i===G.cheat.sel){ ctx.fillStyle='rgba(200,160,64,.28)'; ctx.fillRect(x+8,yy-1,w-16,rh); txt('▶',x+12,yy,'#f0d060',14); }
+    txt(c.label, x+32, yy, i===G.cheat.sel?'#fff8e0':'#d8d0b8', 14);
+  });
+}
+
 /* ---------- 鍵盤 ---------- */
 const keys={};
 function normKey(e){
@@ -624,6 +686,7 @@ function normKey(e){
     case 'm': case 'M': return 'music';
     case 'g': case 'G': return 'god';
     case 'v': case 'V': return 'view';
+    case 'k': case 'K': return 'cheat';
   }
   return null;
 }
@@ -639,6 +702,8 @@ function onKeyPress(k){
   if(k==='music'){ toast(toggleMusic()?'♪ 音樂：開':'♪ 音樂：關'); return; }
   if(k==='god'){ G.god=!G.god; sfx(G.god?'lvup':'cancel'); toast(G.god?'★ 無敵模式：開':'無敵模式：關'); return; }
   if(k==='view'){ G.iso=!G.iso; sfx('ok'); toast(G.iso?'視角：斜45°（類3D）':'視角：俯視'); return; }
+  if(G.cheat){ cheatKey(k); return; }
+  if(k==='cheat'){ if(G.mode==='title'||G.mode==='explore'||G.mode==='menu') openCheat(); return; }
   if(G.banner){ if(k==='ok') G.banner.t=Math.max(G.banner.t,G.banner.dur-10); return; }
   switch(G.mode){
     case 'title': titleKey(k); break;
@@ -900,13 +965,13 @@ function drawTitle(){
     ctx.fillRect(fx,fy,3+(i%2)*2,3);
   }
   if(G.titleHelp){
-    winBox(140,80,360,252);
-    txt('— 操 作 說 明 —',320,96,'#f0d060',17,'center',true);
-    [['方向鍵 / WASD','移動、選擇'],['Z / Enter / 空白鍵','確認、調查、對話'],['X / Esc','取消、開啟選單'],['M','音樂開關'],['G','無敵模式開關']].forEach((r,i)=>{
-      txt(r[0],168,128+i*27,'#9ac',14); txt(r[1],320,128+i*27,'#f0ead0',14);
+    winBox(130,66,380,280);
+    txt('— 操 作 說 明 —',320,80,'#f0d060',17,'center',true);
+    [['方向鍵 / WASD','移動、選擇'],['Z / Enter / 空白鍵','確認、調查、對話'],['X / Esc','取消、開啟選單'],['M','音樂開關'],['G','無敵模式'],['V','2D/2.5D 視角'],['K','跳關作弊']].forEach((r,i)=>{
+      txt(r[0],170,108+i*25,'#9ac',13); txt(r[1],318,108+i*25,'#f0ead0',13);
     });
-    txt('靠近人物按確認鍵交談，門口樓梯自動進出。',320,272,'#c8c8a0',13,'center');
-    txt('旅途兇險，記得常存檔！',320,296,'#c8c8a0',13,'center');
+    txt('靠近人物按確認鍵交談，門口樓梯自動進出。',320,286,'#c8c8a0',12,'center');
+    txt('旅途兇險，記得常存檔！',320,308,'#c8c8a0',12,'center');
     return;
   }
   const has=!!localStorage.getItem(SAVE_KEY);
@@ -986,6 +1051,7 @@ function draw(){
     case 'ending': drawEnding(); break;
     case 'boot': ctx.fillStyle='#000'; ctx.fillRect(0,0,640,400); break;
   }
+  if(G.cheat) drawCheat();
   if(G.banner) drawBannerFx();
   if(G.god&&G.mode!=='title'&&G.mode!=='ending'){
     const by=G.mode==='battle'?56:10;
