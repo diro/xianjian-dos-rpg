@@ -784,6 +784,11 @@ function drawExploreIso(){
     drawTileAt(ctx, id, 0, 0, x, y, tNow);
     ctx.setTransform(1,0,0,1,0,0);
   }
+  // 目標信標
+  for(const o of objTriggers()){
+    const bx=(o.x-o.y)*32-camX+shx, by=(o.x+o.y)*16+16-camY+shy;
+    drawObjective(bx, by-6);
+  }
   // 色調與粒子（沿用）
   let tint=null;
   if(m.music==='tower') tint='rgba(70,40,120,.14)';
@@ -794,6 +799,66 @@ function drawExploreIso(){
   drawAmbient();
   drawExpParts();
 }
+/* ---- 目標信標：標示「會觸發戰鬥」的劇情點，讓玩家在迷宮中找得到魔王 ---- */
+function evtHasBattle(cmds){
+  for(const c of cmds||[]){
+    if(c.t==='battle') return true;
+    if(c.then&&evtHasBattle(c.then)) return true;
+    if(c.else&&evtHasBattle(c.else)) return true;
+    if(c.win&&evtHasBattle(c.win)) return true;
+    if(c.opts&&c.opts.some(o=>evtHasBattle(o.then))) return true;
+  }
+  return false;
+}
+function objTriggers(){
+  const m=MAPS[G.map]; if(!m) return [];
+  const out=[], seen=new Set();
+  for(const tr of (m.triggers||[])){
+    if(!tr.event||!checkCond(tr.cond)) continue;
+    if(!EVENTS[tr.event]||!evtHasBattle(EVENTS[tr.event])) continue;
+    const ev=tr.event; if(seen.has(ev)) continue; seen.add(ev);   // 同事件多格只標一次
+    out.push({x:tr.x, y:tr.y});
+  }
+  return out;
+}
+function drawObjective(sx,sy){
+  // 目標在畫面內 → 信標；在畫面外 → 邊緣指向箭頭
+  if(sx>=16&&sx<=624&&sy>=20&&sy<=388) drawBeacon(sx,sy);
+  else drawEdgeArrow(sx,sy);
+}
+function drawBeacon(sx,sy){
+  const t=G.animT, pul=Math.sin(t/12)*0.5+0.5;
+  ctx.save();
+  ctx.strokeStyle=`rgba(240,80,90,${0.35+pul*0.4})`; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.ellipse(sx,sy+10,14,7,0,0,6.2832); ctx.stroke();
+  const grd=ctx.createLinearGradient(sx,sy-26,sx,sy+10);
+  grd.addColorStop(0,'rgba(240,80,90,0)'); grd.addColorStop(1,`rgba(240,90,100,${0.18+pul*0.16})`);
+  ctx.fillStyle=grd; ctx.fillRect(sx-7,sy-26,14,36);
+  const by=sy-34-Math.abs(Math.sin(t/9))*5;
+  ctx.font='bold 18px '+FONT; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#3a0a10'; ctx.fillText('！',sx+1,by+1);
+  ctx.fillStyle='#ff5a64'; ctx.fillText('！',sx,by);
+  ctx.textAlign='left'; ctx.restore();
+}
+function drawEdgeArrow(sx,sy){
+  const cx=320,cy=200, dx=sx-cx, dy=sy-cy, ang=Math.atan2(dy,dx);
+  // 與螢幕邊框（含邊距）求交點
+  const mx=292, my=172;   // 半寬/半高（留邊）
+  const tx=Math.abs(dx)<1e-3?Infinity:mx/Math.abs(dx);
+  const ty=Math.abs(dy)<1e-3?Infinity:my/Math.abs(dy);
+  const s=Math.min(tx,ty);
+  const ex=cx+dx*s, ey=cy+dy*s;
+  const pul=Math.sin(G.animT/12)*0.5+0.5;
+  ctx.save(); ctx.translate(ex,ey); ctx.rotate(ang);
+  ctx.fillStyle=`rgba(255,90,100,${0.6+pul*0.4})`;
+  ctx.beginPath(); ctx.moveTo(14,0); ctx.lineTo(-6,-9); ctx.lineTo(-6,9); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#3a0a10'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.restore();
+  ctx.font='bold 12px '+FONT; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#ffb0b6'; ctx.fillText('魔王', cx+dx*s*0.9, cy+dy*s*0.9 - (dy>0?-14:14));
+  ctx.textAlign='left';
+}
+
 function drawExplore(){
   const m=MAPS[G.map]; if(!m) return;
   if(G.iso){ drawExploreIso(); return; }
@@ -814,6 +879,8 @@ function drawExplore(){
   const p=G.player;
   ents.push({py:p.py,f:()=>drawPerson(ctx,Math.round(p.px-cx),Math.round(p.py-cy),p.dir,p.moving?(G.animT>>3)&3:0,'xiaoyao')});
   ents.sort((a,b)=>a.py-b.py).forEach(e=>e.f());
+  // 目標信標
+  for(const o of objTriggers()) drawObjective(Math.round(o.x*TS-cx)+16, Math.round(o.y*TS-cy)+16);
   // 場景色調（室內暖光／鎖妖塔陰冷／仙靈島清新）
   let tint=null;
   if(m.music==='tower') tint='rgba(70,40,120,.14)';
