@@ -17,7 +17,7 @@ const G = {
   npcs:[], hiddenNpc:new Set(),
   dlg:null, choice:null, shop:null, menus:[],
   fadeA:0, fadeJob:null, irisR:1, irisJob:null, shake:0, animT:0, amb:null,
-  god:false, banner:null, expParts:[], iso:true, cheat:null,
+  god:false, banner:null, expParts:[], iso:true, cheat:null, autoBattle:false,
   followers:[], trail:[],
   lock:false, evtBusy:false,
   toast:null, mapToast:null,

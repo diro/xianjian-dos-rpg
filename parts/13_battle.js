@@ -113,20 +113,57 @@ async function startBattle(group,opts={}){
   return result;
 }
 
+/* 自動戰鬥：替一名隊員決定指令（補血優先，否則放技能/普攻） */
+function autoDecide(f){
+  const enemies=BT.enemies.map((e,i)=>({e,i})).filter(o=>o.e.hp>0);
+  const allies=BT.fighters.filter(x=>x.hp>0);
+  const aff=id=>f.mp>=SKILLS[id].mp||G.god;
+  // 1) 補血：有同伴 HP<45% 且自己會治療術
+  const healSks=f.skills.filter(s=>SKILLS[s].kind==='heal'&&aff(s));
+  const hurt=allies.filter(a=>a.hp<a.maxhp*0.45).sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp);
+  if(healSks.length&&hurt.length){
+    const team=healSks.find(s=>SKILLS[s].target==='allies');
+    if(hurt.length>=2&&team) return {f,type:'skill',skill:team,target:null};
+    const single=healSks.find(s=>SKILLS[s].target!=='allies')||healSks[0];
+    const sk=SKILLS[single];
+    return {f,type:'skill',skill:single,target:sk.target==='allies'?null:BT.fighters.indexOf(hurt[0])};
+  }
+  // 2) 危急且有復活/補血道具時用道具（僅在沒治療術的情況下偶爾）
+  // 3) 攻擊：鎖血量最低的敵人；敵多放全體、真氣充足放單體強技
+  const tgt=enemies.slice().sort((a,b)=>a.e.hp-b.e.hp)[0];
+  const off=f.skills.filter(s=>{const k=SKILLS[s].kind;return (k==='phys'||k==='magic')&&aff(s);});
+  const aoe=off.filter(s=>SKILLS[s].target==='all');
+  const one=off.filter(s=>SKILLS[s].target!=='all');
+  if(enemies.length>=2&&aoe.length) return {f,type:'skill',skill:aoe[aoe.length-1],target:null};
+  if((G.god||f.mp>f.maxmp*0.4)&&one.length) return {f,type:'skill',skill:one[one.length-1],target:tgt?tgt.i:0};
+  return {f,type:'attack',target:tgt?tgt.i:0};
+}
+async function autoPause(){ for(let i=0;i<9;i++) await nextFrame(); }
+
 async function collectCommands(){
   BT.cmds=[];
   const fs=BT.fighters.filter(f=>f.hp>0);
   let i=0;
   while(i<fs.length){
-    const f=fs[i]; BT.active=f; BT.msg=`${f.name}，請下指令。`;
-    const main=await bUI({type:'list',x:480,y:300,w:152,compact:true,items:[
+    const f=fs[i]; BT.active=f;
+    if(G.autoBattle){
+      BT.msg=`${f.name}　▶ 自動`;
+      BT.cmds.push(autoDecide(f)); i++;
+      await autoPause();
+      if(!G.autoBattle) { /* 中途被取消 → 後續改手動 */ }
+      continue;
+    }
+    BT.msg=`${f.name}，請下指令。`;
+    const main=await bUI({type:'list',x:480,y:286,w:152,compact:true,items:[
       {label:'攻擊'},
       {label:'仙術',disabled:!f.skills.length},
       {label:'物品',disabled:!Object.keys(G.items).some(bUsableItem)},
       {label:'防禦'},
       {label:'逃跑',disabled:!!BT.opts.event},
+      {label:'自動'},
     ]});
     if(main==='cancel'){ if(i>0){ i--; BT.cmds.pop(); sfx('cancel'); } continue; }
+    if(main===5){ G.autoBattle=true; sfx('ok'); toast('自動模式：開（戰鬥中按 X 取消）'); continue; }
     if(main===0){
       const t=await bUI({type:'etarget',sel:BT.enemies.findIndex(e=>e.hp>0)});
       if(t==='cancel') continue;
@@ -283,6 +320,11 @@ async function doEnemyTurn(e){
 
 function battleKey(k){
   if(!BT) return;
+  if(G.autoBattle){
+    if(k==='cancel'){ G.autoBattle=false; sfx('cancel'); toast('自動模式：關'); return; }
+    if(k==='ok'&&BT.msgResolve){ BT.msgResolve(); return; }   // 仍可按確認加速訊息
+    return;
+  }
   if(BT.msgResolve&&k==='ok'){ BT.msgResolve(); return; }
   const u=BT.ui; if(!u) return;
   if(u.type==='list'){
@@ -341,10 +383,15 @@ function drawCmdIcon(x,y,idx,dis){
     ctx.fillStyle='#8d99a6'; ctx.fillRect(x+3,y+1,10,7);
     ctx.beginPath(); ctx.moveTo(x+3,y+8); ctx.lineTo(x+8,y+13); ctx.lineTo(x+13,y+8); ctx.fill();
     ctx.fillStyle='#caa242'; ctx.fillRect(x+7,y+3,2,6);
-  } else {              // 逃跑：足印
+  } else if(idx===4){   // 逃跑：足印
     ctx.fillStyle='#c8b89a';
     ctx.fillRect(x+3,y+2,4,6); ctx.fillRect(x+3,y+9,4,2);
     ctx.fillRect(x+9,y+5,4,6); ctx.fillRect(x+9,y+12,4,1);
+  } else {              // 自動：循環箭頭
+    ctx.strokeStyle='#7fd0a0'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(x+8,y+7,5,0.6,5.5); ctx.stroke();
+    ctx.fillStyle='#7fd0a0'; ctx.beginPath();
+    ctx.moveTo(x+12,y+2); ctx.lineTo(x+14,y+6); ctx.lineTo(x+10,y+5); ctx.fill();
   }
   ctx.restore();
 }
@@ -419,6 +466,11 @@ function drawBattle(){
   winBox(8,8,624,42);
   txt(BT.msg||'',24,20,'#f0ead0',15);
   if(BT.msgResolve&&(G.animT>>4)&1) txt('▼',612,22,'#f0d060',13);
+  if(G.autoBattle){
+    ctx.fillStyle='rgba(20,60,40,.85)'; ctx.fillRect(520,12,104,20);
+    ctx.strokeStyle='#7fd0a0'; ctx.lineWidth=1; ctx.strokeRect(520.5,12.5,103,19);
+    txt('▶ 自動戰鬥',572,16,'#9cf0c0',12,'center',true);
+  }
   // 我方面板（仙劍式臉譜，四人自適應）
   const _cw=bChipW(), _n4=BT.fighters.length>=4;
   BT.fighters.forEach((f,i)=>{
@@ -452,7 +504,8 @@ function drawBattle(){
   if(BT.ui&&BT.ui.type==='list'){
     const u=BT.ui;
     if(u.compact){
-      winBox(u.x,u.y,u.w,92);
+      const ch2=u.items.length*16+14;
+      winBox(u.x,u.y,u.w,ch2);
       u.items.forEach((it,i)=>{
         const yy=u.y+9+i*16;
         if(i===(u.sel||0)){ ctx.fillStyle='rgba(200,160,64,.25)'; ctx.fillRect(u.x+6,yy-1,u.w-12,15); }
