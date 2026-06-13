@@ -54,29 +54,40 @@
   }
   .tbtn:active { background:rgba(200,160,64,.3); }
 
-  /* 手機虛擬按鍵 */
-  #pad { position:absolute; inset:0; pointer-events:none; z-index:15; display:none; }
-  #pad.on { display:block; }
+  /* 手機虛擬按鍵：停靠在畫布「下方」專屬區域，絕不覆蓋遊戲畫面 */
+  #pad {
+    display:none; width:100%; max-width:600px;
+    padding:8px 20px 16px; align-items:center; justify-content:space-between;
+    gap:10px; user-select:none;
+  }
+  #pad.on { display:flex; }
+  /* 顯示按鍵時，畫布依視窗高度收縮，把底部空間讓給按鍵列（桌機用） */
+  body.pad-on #wrap { width:min(96vw, calc((100vh - 250px) * 1.6)); }
+
+  #dpad { position:relative; width:174px; height:174px; flex:0 0 auto; }
+  #abtn { position:relative; width:174px; height:150px; flex:0 0 auto; }
   .pad-btn {
-    position:absolute; pointer-events:auto; user-select:none;
+    position:absolute; user-select:none; cursor:pointer;
     -webkit-tap-highlight-color:transparent; touch-action:none;
     display:flex; align-items:center; justify-content:center;
-    background:rgba(20,28,60,.55); border:2px solid rgba(200,160,64,.7);
-    color:#f0e0a0; font-size:22px; border-radius:12px;
+    background:rgba(20,28,60,.8); border:2px solid rgba(200,160,64,.85);
+    color:#f0e0a0; font-size:23px; border-radius:13px;
+    box-shadow:0 2px 6px rgba(0,0,0,.4);
   }
-  .pad-btn:active, .pad-btn.held { background:rgba(200,160,64,.45); color:#fff; }
-  /* 方向鍵：左下十字 */
-  #d-up    { left:64px;  bottom:150px; width:56px; height:56px; }
-  #d-down  { left:64px;  bottom:30px;  width:56px; height:56px; }
-  #d-left  { left:8px;   bottom:90px;  width:56px; height:56px; }
-  #d-right { left:120px; bottom:90px;  width:56px; height:56px; }
-  /* 動作鍵：右下 */
-  #b-z { right:18px;  bottom:40px;  width:74px; height:74px; font-size:26px; }
-  #b-x { right:104px; bottom:96px;  width:60px; height:60px; }
-  #b-m { right:14px;  bottom:130px; width:52px; height:52px; font-size:18px; }
-  @media (max-width:760px), (pointer:coarse) {
-    #wrap { width:100vw; border-radius:0; border-width:2px; }
+  .pad-btn:active, .pad-btn.held { background:rgba(200,160,64,.55); color:#fff; }
+  #d-up,#d-down,#d-left,#d-right { width:56px; height:56px; }
+  #d-up{left:59px;top:0;} #d-down{left:59px;top:118px;}
+  #d-left{left:0;top:59px;} #d-right{left:118px;top:59px;}
+  #b-z{right:0;bottom:0;width:82px;height:82px;font-size:26px;}
+  #b-x{left:0;bottom:6px;width:66px;height:66px;}
+  #b-m{right:6px;top:0;width:54px;height:54px;font-size:18px;}
+
+  @media (max-width:820px), (pointer:coarse) {
+    body { justify-content:flex-start; padding-top:env(safe-area-inset-top,0); }
+    #wrap { width:100vw; border-radius:0; border-left-width:0; border-right-width:0; }
+    body.pad-on #wrap { width:100vw; }
     #hint { display:none; }
+    #pad { margin-top:auto; padding-bottom:calc(16px + env(safe-area-inset-bottom,0)); }
   }
 </style>
 </head>
@@ -90,14 +101,18 @@
     <div class="tbtn" id="tb-music" title="音樂開關">♪</div>
     <div class="tbtn" id="tb-pad" title="顯示/隱藏虛擬按鍵">⌨</div>
   </div>
-  <div id="pad">
+</div>
+<div id="pad">
+  <div id="dpad">
     <div class="pad-btn" id="d-up"    data-key="ArrowUp">▲</div>
     <div class="pad-btn" id="d-down"  data-key="ArrowDown">▼</div>
     <div class="pad-btn" id="d-left"  data-key="ArrowLeft">◀</div>
     <div class="pad-btn" id="d-right" data-key="ArrowRight">▶</div>
-    <div class="pad-btn" id="b-z" data-key="z">確</div>
+  </div>
+  <div id="abtn">
     <div class="pad-btn" id="b-x" data-key="x">選</div>
     <div class="pad-btn" id="b-m" data-key="m">♪</div>
+    <div class="pad-btn" id="b-z" data-key="z">確</div>
   </div>
 </div>
 <div id="hint">
@@ -6052,12 +6067,13 @@ loop();
   viewBtn.addEventListener('click',()=>{ ensureAudio(); PAL.G.iso=!PAL.G.iso; sfx('ok');
     toast(PAL.G.iso?'視角：斜45°（2.5D）':'視角：俯視（2D）'); syncView(); });
   $('tb-music').addEventListener('click',()=>{ ensureAudio(); toast(toggleMusic()?'♪ 音樂：開':'♪ 音樂：關'); });
-  padBtn.addEventListener('click',()=>{ pad.classList.toggle('on'); });
+  function setPad(on){ pad.classList.toggle('on',on); document.body.classList.toggle('pad-on',on); }
+  padBtn.addEventListener('click',()=>setPad(!pad.classList.contains('on')));
   syncView();
   setInterval(syncView,500);
   // 觸控裝置預設顯示虛擬按鍵
   if(('ontouchstart' in window) || navigator.maxTouchPoints>0 || window.matchMedia('(pointer:coarse)').matches){
-    pad.classList.add('on');
+    setPad(true);
   }
   // 防止觸控時整頁捲動/縮放
   document.addEventListener('touchmove',e=>{ if(e.target.closest('#pad')) e.preventDefault(); },{passive:false});

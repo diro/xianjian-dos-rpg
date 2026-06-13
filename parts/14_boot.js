@@ -38,12 +38,13 @@ loop();
   viewBtn.addEventListener('click',()=>{ ensureAudio(); PAL.G.iso=!PAL.G.iso; sfx('ok');
     toast(PAL.G.iso?'視角：斜45°（2.5D）':'視角：俯視（2D）'); syncView(); });
   $('tb-music').addEventListener('click',()=>{ ensureAudio(); toast(toggleMusic()?'♪ 音樂：開':'♪ 音樂：關'); });
-  padBtn.addEventListener('click',()=>{ pad.classList.toggle('on'); });
+  function setPad(on){ pad.classList.toggle('on',on); document.body.classList.toggle('pad-on',on); }
+  padBtn.addEventListener('click',()=>setPad(!pad.classList.contains('on')));
   syncView();
   setInterval(syncView,500);
   // 觸控裝置預設顯示虛擬按鍵
   if(('ontouchstart' in window) || navigator.maxTouchPoints>0 || window.matchMedia('(pointer:coarse)').matches){
-    pad.classList.add('on');
+    setPad(true);
   }
   // 防止觸控時整頁捲動/縮放
   document.addEventListener('touchmove',e=>{ if(e.target.closest('#pad')) e.preventDefault(); },{passive:false});
