@@ -40,6 +40,44 @@
     text-align:center; user-select:none;
   }
   #hint b { color:#c8c8a0; }
+
+  /* 螢幕右上小工具列（視角／音樂切換，桌機手機皆顯示） */
+  #toolbar {
+    position:absolute; top:8px; right:8px; display:flex; gap:6px; z-index:20;
+  }
+  .tbtn {
+    min-width:42px; height:30px; padding:0 8px;
+    background:rgba(14,20,52,.82); border:1px solid #c8a040; border-radius:6px;
+    color:#f0d878; font-size:13px; font-family:inherit; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; user-select:none;
+    -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+  }
+  .tbtn:active { background:rgba(200,160,64,.3); }
+
+  /* 手機虛擬按鍵 */
+  #pad { position:absolute; inset:0; pointer-events:none; z-index:15; display:none; }
+  #pad.on { display:block; }
+  .pad-btn {
+    position:absolute; pointer-events:auto; user-select:none;
+    -webkit-tap-highlight-color:transparent; touch-action:none;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(20,28,60,.55); border:2px solid rgba(200,160,64,.7);
+    color:#f0e0a0; font-size:22px; border-radius:12px;
+  }
+  .pad-btn:active, .pad-btn.held { background:rgba(200,160,64,.45); color:#fff; }
+  /* 方向鍵：左下十字 */
+  #d-up    { left:64px;  bottom:150px; width:56px; height:56px; }
+  #d-down  { left:64px;  bottom:30px;  width:56px; height:56px; }
+  #d-left  { left:8px;   bottom:90px;  width:56px; height:56px; }
+  #d-right { left:120px; bottom:90px;  width:56px; height:56px; }
+  /* 動作鍵：右下 */
+  #b-z { right:18px;  bottom:40px;  width:74px; height:74px; font-size:26px; }
+  #b-x { right:104px; bottom:96px;  width:60px; height:60px; }
+  #b-m { right:14px;  bottom:130px; width:52px; height:52px; font-size:18px; }
+  @media (max-width:760px), (pointer:coarse) {
+    #wrap { width:100vw; border-radius:0; border-width:2px; }
+    #hint { display:none; }
+  }
 </style>
 </head>
 <body>
@@ -47,8 +85,22 @@
   <canvas id="cv" width="640" height="400"></canvas>
   <div id="scan"></div>
   <div id="vig"></div>
+  <div id="toolbar">
+    <div class="tbtn" id="tb-view" title="切換 2D / 2.5D 視角">2.5D</div>
+    <div class="tbtn" id="tb-music" title="音樂開關">♪</div>
+    <div class="tbtn" id="tb-pad" title="顯示/隱藏虛擬按鍵">⌨</div>
+  </div>
+  <div id="pad">
+    <div class="pad-btn" id="d-up"    data-key="ArrowUp">▲</div>
+    <div class="pad-btn" id="d-down"  data-key="ArrowDown">▼</div>
+    <div class="pad-btn" id="d-left"  data-key="ArrowLeft">◀</div>
+    <div class="pad-btn" id="d-right" data-key="ArrowRight">▶</div>
+    <div class="pad-btn" id="b-z" data-key="z">確</div>
+    <div class="pad-btn" id="b-x" data-key="x">選</div>
+    <div class="pad-btn" id="b-m" data-key="m">♪</div>
+  </div>
 </div>
 <div id="hint">
-  <b>方向鍵</b> 移動／選擇　<b>Z / Enter</b> 確認／調查　<b>X / Esc</b> 取消／選單　<b>M</b> 音樂開關
+  <b>方向鍵</b> 移動／選擇　<b>Z / Enter</b> 確認／調查　<b>X / Esc</b> 取消／選單　<b>M</b> 音樂　<b>V</b> 視角
 </div>
 <script>
